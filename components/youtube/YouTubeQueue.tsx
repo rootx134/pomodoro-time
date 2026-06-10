@@ -3,6 +3,8 @@ import { useState } from "react";
 import Image from "next/image";
 import { VideoItem } from "@/hooks/useYouTubeQueue";
 import { VolumeControl } from "./VolumeControl";
+import { VideoSeekBar } from "./VideoSeekBar";
+import { Icon } from "@/components/ui/Icon";
 
 interface YouTubeQueueProps {
   videos: VideoItem[];
@@ -10,8 +12,12 @@ interface YouTubeQueueProps {
   shuffleMode: boolean;
   volume: number;
   muted: boolean;
+  videoCurrent: number;
+  videoDuration: number;
+  onSeek: (s: number) => void;
   onAdd: (text: string) => void;
   onRemove: (id: string) => void;
+  onReorder: (from: number, to: number) => void;
   onPlay: (index: number) => void;
   onToggleShuffle: () => void;
   onVolumeChange: (v: number) => void;
@@ -19,11 +25,13 @@ interface YouTubeQueueProps {
 }
 
 export function YouTubeQueue({
-  videos, currentIndex, shuffleMode, volume, muted,
-  onAdd, onRemove, onPlay, onToggleShuffle, onVolumeChange, onToggleMute,
+  videos, currentIndex, shuffleMode, volume, muted, videoCurrent, videoDuration,
+  onSeek, onAdd, onRemove, onReorder, onPlay, onToggleShuffle, onVolumeChange, onToggleMute,
 }: YouTubeQueueProps) {
   const [open, setOpen] = useState(false);
   const [inputText, setInputText] = useState("");
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [overIndex, setOverIndex] = useState<number | null>(null);
 
   const handleAdd = () => {
     if (!inputText.trim()) return;
@@ -33,48 +41,40 @@ export function YouTubeQueue({
 
   return (
     <>
-      {/* toggle button */}
-      <button
-        onClick={() => setOpen((v) => !v)}
-        className="fixed bottom-5 right-5 z-30 flex items-center gap-2 rounded-full border border-white/20 bg-black/60 px-4 py-2 text-sm text-white backdrop-blur-md hover:bg-black/80 transition-all"
-      >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z" />
-        </svg>
-        <span>Nhạc nền</span>
-        {videos.length > 0 && (
-          <span className="rounded-full bg-[#c8e06b] px-1.5 text-xs font-bold text-black">{videos.length}</span>
-        )}
-      </button>
+      {!open && (
+        <button
+          onClick={() => setOpen(true)}
+          className="glass-btn fixed bottom-5 right-5 z-30 flex items-center gap-2 rounded-full px-4 py-2.5 text-sm text-white"
+        >
+          <Icon name="music" size={16} />
+          <span>Nhạc nền</span>
+          {videos.length > 0 && (
+            <span className="rounded-full bg-white/25 px-1.5 text-xs font-bold text-white">{videos.length}</span>
+          )}
+        </button>
+      )}
 
-      {/* panel */}
-      <div
-        className={`fixed bottom-0 right-0 z-40 w-full max-w-md transition-transform duration-300 ${open ? "translate-y-0" : "translate-y-full"}`}
-      >
-        <div className="m-4 rounded-2xl border border-white/10 bg-black/80 backdrop-blur-xl overflow-hidden">
-          {/* header */}
+      <div className={`fixed bottom-0 right-0 z-40 w-full max-w-md transition-transform duration-300 ${open ? "translate-y-0" : "translate-y-full pointer-events-none"}`}>
+        <div className="glass-strong glass-sheen m-4 rounded-2xl overflow-hidden" style={{ background: "rgba(15,14,23,0.55)" }}>
           <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
             <span className="font-semibold text-white text-sm">Nhạc nền YouTube</span>
             <div className="flex items-center gap-3">
               <VolumeControl volume={volume} muted={muted} onVolumeChange={onVolumeChange} onToggleMute={onToggleMute} />
-              <button
-                onClick={onToggleShuffle}
-                title="Shuffle"
-                className={`transition-colors ${shuffleMode ? "text-[#c8e06b]" : "text-white/40 hover:text-white/70"}`}
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z" />
-                </svg>
+              <button onClick={onToggleShuffle} title="Trộn bài" className={`transition-colors ${shuffleMode ? "text-white" : "text-white/40 hover:text-white/70"}`}>
+                <Icon name="shuffle" size={16} />
               </button>
               <button onClick={() => setOpen(false)} className="text-white/50 hover:text-white transition-colors">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
-                </svg>
+                <Icon name="close" size={16} />
               </button>
             </div>
           </div>
 
-          {/* input */}
+          {videos.length > 0 && (
+            <div className="px-3 py-2.5 border-b border-white/10">
+              <VideoSeekBar current={videoCurrent} duration={videoDuration} onSeek={onSeek} />
+            </div>
+          )}
+
           <div className="p-3 border-b border-white/10">
             <textarea
               value={inputText}
@@ -82,45 +82,49 @@ export function YouTubeQueue({
               onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleAdd(); }}
               placeholder={"Dán link YouTube vào đây (mỗi dòng 1 link)\nCtrl+Enter để thêm"}
               rows={3}
-              className="w-full resize-none rounded-lg bg-white/5 px-3 py-2 text-sm text-white placeholder-white/30 outline-none focus:ring-1 focus:ring-white/20"
+              className="w-full resize-none rounded-lg bg-white/5 px-3 py-2 text-sm text-white placeholder-white/30 outline-none focus:ring-1 focus:ring-white/25"
             />
-            <button
-              onClick={handleAdd}
-              className="mt-2 w-full rounded-lg bg-[#c8e06b] py-1.5 text-sm font-semibold text-black hover:bg-[#d4ea80] transition-colors"
-            >
+            <button onClick={handleAdd} className="glass-primary mt-2 w-full rounded-lg py-2 text-sm font-semibold">
               Thêm vào playlist
             </button>
           </div>
 
-          {/* list */}
           <div className="max-h-52 overflow-y-auto">
             {videos.length === 0 ? (
-              <p className="p-4 text-center text-sm text-white/30">Chưa có video nào</p>
+              <p className="p-5 text-center text-sm text-white/30">Chưa có video nào</p>
             ) : (
               videos.map((v, i) => (
                 <div
                   key={v.id}
+                  draggable
+                  onDragStart={() => setDragIndex(i)}
+                  onDragOver={(e) => { e.preventDefault(); setOverIndex(i); }}
+                  onDragEnd={() => { setDragIndex(null); setOverIndex(null); }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (dragIndex !== null && dragIndex !== i) onReorder(dragIndex, i);
+                    setDragIndex(null);
+                    setOverIndex(null);
+                  }}
                   onClick={() => onPlay(i)}
-                  className={`flex items-center gap-3 px-3 py-2 cursor-pointer transition-colors ${i === currentIndex ? "bg-white/10" : "hover:bg-white/5"}`}
+                  className={`flex items-center gap-2 px-3 py-2 cursor-pointer transition-colors ${i === currentIndex ? "bg-white/10" : "hover:bg-white/5"} ${dragIndex === i ? "opacity-40" : ""} ${overIndex === i && dragIndex !== i ? "border-t-2 border-white/60" : "border-t-2 border-transparent"}`}
                 >
-                  <div className="relative w-16 h-10 shrink-0 rounded overflow-hidden bg-white/5">
+                  <span className="shrink-0 text-white/25 cursor-grab active:cursor-grabbing" title="Kéo để sắp xếp">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+                  </span>
+                  <div className="relative w-16 h-10 shrink-0 rounded-md overflow-hidden bg-white/5">
                     <Image src={v.thumbnailUrl} alt={v.title} fill className="object-cover" unoptimized />
                     {i === currentIndex && (
                       <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z" /></svg>
+                        <Icon name="play" size={12} className="text-white" />
                       </div>
                     )}
                   </div>
                   <span className={`flex-1 text-xs truncate ${v.status === "error" ? "text-red-400" : "text-white/80"}`}>
                     {v.status === "loading" ? "Đang tải..." : v.status === "error" ? `⚠ ${v.title}` : v.title}
                   </span>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); onRemove(v.id); }}
-                    className="text-white/30 hover:text-red-400 transition-colors shrink-0"
-                  >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
-                    </svg>
+                  <button onClick={(e) => { e.stopPropagation(); onRemove(v.id); }} className="text-white/30 hover:text-red-400 transition-colors shrink-0">
+                    <Icon name="trash" size={14} />
                   </button>
                 </div>
               ))

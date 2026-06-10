@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  --color-accent: #c8e06b;
+  --color-accent: rgba(255, 255, 255, 0.92);
   --duration-fast: 150ms;
   --duration-normal: 300ms;
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
@@ -29,9 +29,93 @@ html, body {
   animation: fade-in 0.3s var(--ease-out-expo) both;
 }
 
-/* hide YouTube iframe controls via pointer-events */
+/* youtube iframe fills its host */
 iframe[src*="youtube"] {
   pointer-events: none;
+  width: 100% !important;
+  height: 100% !important;
+  border: 0;
+}
+
+/* ============ LIQUID GLASS ============ */
+.glass {
+  background: linear-gradient(135deg, rgba(255,255,255,0.14), rgba(255,255,255,0.04));
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255,255,255,0.18);
+  box-shadow:
+    0 8px 32px rgba(0,0,0,0.28),
+    inset 0 1px 0 rgba(255,255,255,0.30),
+    inset 0 -1px 0 rgba(0,0,0,0.10);
+}
+
+.glass-soft {
+  background: rgba(255,255,255,0.08);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid rgba(255,255,255,0.14);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.20);
+}
+
+.glass-strong {
+  background: linear-gradient(135deg, rgba(255,255,255,0.18), rgba(255,255,255,0.07));
+  backdrop-filter: blur(28px) saturate(200%);
+  -webkit-backdrop-filter: blur(28px) saturate(200%);
+  border: 1px solid rgba(255,255,255,0.22);
+  box-shadow:
+    0 12px 48px rgba(0,0,0,0.40),
+    inset 0 1px 0 rgba(255,255,255,0.35);
+}
+
+/* liquid sheen highlight that follows the top edge */
+.glass-sheen {
+  position: relative;
+  overflow: hidden;
+}
+.glass-sheen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 80% at 50% -20%, rgba(255,255,255,0.25), transparent 60%);
+  pointer-events: none;
+}
+
+.glass-btn {
+  background: rgba(255,255,255,0.10);
+  backdrop-filter: blur(12px) saturate(150%);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  border: 1px solid rgba(255,255,255,0.16);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 2px 8px rgba(0,0,0,0.15);
+  transition: all var(--duration-fast) var(--ease-out-expo);
+}
+.glass-btn:hover {
+  background: rgba(255,255,255,0.18);
+  border-color: rgba(255,255,255,0.30);
+  transform: scale(1.06);
+}
+.glass-btn:active { transform: scale(0.95); }
+
+/* frosted bright primary action button */
+.glass-primary {
+  background: linear-gradient(135deg, rgba(255,255,255,0.38), rgba(255,255,255,0.16));
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid rgba(255,255,255,0.45);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), 0 4px 18px rgba(0,0,0,0.22);
+  transition: all var(--duration-fast) var(--ease-out-expo);
+}
+.glass-primary:hover {
+  background: linear-gradient(135deg, rgba(255,255,255,0.50), rgba(255,255,255,0.24));
+  border-color: rgba(255,255,255,0.6);
+}
+.glass-primary:active { transform: scale(0.98); }
+
+/* active/selected pill — bright frosted glass instead of a solid accent */
+.glass-active {
+  background: linear-gradient(135deg, rgba(255,255,255,0.45), rgba(255,255,255,0.22));
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 2px 12px rgba(0,0,0,0.18);
 }
 
 /* custom range input */

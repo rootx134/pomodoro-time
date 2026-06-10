@@ -10,75 +10,52 @@ declare global {
   }
 }
 
+/**
+ * True Document Picture-in-Picture: opens an OS-level window that floats above
+ * all other windows. We do NOT move the YouTube iframe (that would break it);
+ * instead the caller portals lightweight content (the clock + an image
+ * background) into pipWindow.document.body.
+ */
 export function usePip() {
   const isSupported =
     typeof window !== "undefined" && "documentPictureInPicture" in window;
 
   const [isActive, setIsActive] = useState(false);
-  const [isCssMode, setIsCssMode] = useState(false);
+  const [pipWindow, setPipWindow] = useState<Window | null>(null);
   const pipWindowRef = useRef<Window | null>(null);
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const mainSlotRef = useRef<HTMLDivElement | null>(null);
 
-  const returnToMain = useCallback(() => {
-    if (!containerRef.current || !mainSlotRef.current) return;
-    mainSlotRef.current.appendChild(containerRef.current);
+  const cleanup = useCallback(() => {
     setIsActive(false);
+    setPipWindow(null);
     pipWindowRef.current = null;
   }, []);
 
-  useEffect(() => {
-    return () => {
-      if (pipWindowRef.current) {
-        try { pipWindowRef.current.close(); } catch {}
-      }
-    };
-  }, []);
-
-  const enterDocPip = useCallback(async () => {
-    if (!window.documentPictureInPicture || !containerRef.current) return;
+  const enter = useCallback(async () => {
+    if (isActive || !isSupported || !window.documentPictureInPicture) return;
     try {
-      const pipWin = await window.documentPictureInPicture.requestWindow({
-        width: 480,
-        height: 270,
-      });
-      pipWindowRef.current = pipWin;
-
-      // copy stylesheets
+      const w = await window.documentPictureInPicture.requestWindow({ width: 400, height: 280 });
+      pipWindowRef.current = w;
       document.querySelectorAll("link[rel='stylesheet'], style").forEach((el) => {
-        pipWin.document.head.appendChild(el.cloneNode(true));
+        w.document.head.appendChild(el.cloneNode(true));
       });
-
-      pipWin.document.body.style.cssText = "margin:0;padding:0;background:#000;overflow:hidden;";
-      pipWin.document.body.appendChild(containerRef.current);
-
-      pipWin.addEventListener("pagehide", returnToMain);
-      window.addEventListener("beforeunload", returnToMain, { once: true });
+      w.document.body.style.cssText =
+        "margin:0;padding:0;overflow:hidden;width:100vw;height:100vh;position:relative;background:#000;";
+      w.addEventListener("pagehide", cleanup);
+      setPipWindow(w);
       setIsActive(true);
     } catch (e) {
-      console.error("PiP failed", e);
+      console.error("Document PiP failed", e);
     }
-  }, [returnToMain]);
-
-  const enterCssPip = useCallback(() => {
-    setIsCssMode(true);
-    setIsActive(true);
-  }, []);
-
-  const enter = useCallback(() => {
-    if (isSupported) enterDocPip();
-    else enterCssPip();
-  }, [isSupported, enterDocPip, enterCssPip]);
+  }, [isActive, isSupported, cleanup]);
 
   const exit = useCallback(() => {
-    if (pipWindowRef.current) {
-      try { pipWindowRef.current.close(); } catch {}
-      returnToMain();
-    } else {
-      setIsCssMode(false);
-      setIsActive(false);
-    }
-  }, [returnToMain]);
+    if (pipWindowRef.current) { try { pipWindowRef.current.close(); } catch {} }
+    cleanup();
+  }, [cleanup]);
 
-  return { isActive, isCssMode, isSupported, enter, exit, containerRef, mainSlotRef };
+  useEffect(() => {
+    return () => { if (pipWindowRef.current) { try { pipWindowRef.current.close(); } catch {} } };
+  }, []);
+
+  return { isSupported, isActive, pipWindow, enter, exit };
 }

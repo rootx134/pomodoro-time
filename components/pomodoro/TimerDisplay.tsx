@@ -37,9 +37,9 @@ export function TimerDisplay({ remaining, isRunning, isClockMode }: TimerDisplay
     const [h, m] = clockTime.split(":");
     return (
       <div className="flex items-center select-none">
-        <span className="font-bold tabular-nums" style={{ fontSize: "clamp(4rem,14vw,8rem)", lineHeight: 1 }}>{h}</span>
-        <span className="font-bold mx-1 transition-opacity duration-100" style={{ fontSize: "clamp(4rem,14vw,8rem)", lineHeight: 1, opacity: colonVisible ? 1 : 0 }}>:</span>
-        <span className="font-bold tabular-nums" style={{ fontSize: "clamp(4rem,14vw,8rem)", lineHeight: 1 }}>{m}</span>
+        <span className="font-bold tabular-nums" style={{ fontSize: "clamp(2.8rem,9vw,5.5rem)", lineHeight: 1 }}>{h}</span>
+        <span className="font-bold mx-1 transition-opacity duration-100" style={{ fontSize: "clamp(2.8rem,9vw,5.5rem)", lineHeight: 1, opacity: colonVisible ? 1 : 0 }}>:</span>
+        <span className="font-bold tabular-nums" style={{ fontSize: "clamp(2.8rem,9vw,5.5rem)", lineHeight: 1 }}>{m}</span>
       </div>
     );
   }
@@ -48,9 +48,9 @@ export function TimerDisplay({ remaining, isRunning, isClockMode }: TimerDisplay
   const [mins, secs] = formatted.split(":");
   return (
     <div className="flex items-center select-none">
-      <span className="font-bold tabular-nums" style={{ fontSize: "clamp(4rem,14vw,8rem)", lineHeight: 1 }}>{mins}</span>
-      <span className="font-bold mx-1 transition-opacity duration-100" style={{ fontSize: "clamp(4rem,14vw,8rem)", lineHeight: 1, opacity: colonVisible ? 1 : 0 }}>:</span>
-      <span className="font-bold tabular-nums" style={{ fontSize: "clamp(4rem,14vw,8rem)", lineHeight: 1 }}>{secs}</span>
+      <span className="font-bold tabular-nums" style={{ fontSize: "clamp(2.8rem,9vw,5.5rem)", lineHeight: 1 }}>{mins}</span>
+      <span className="font-bold mx-1 transition-opacity duration-100" style={{ fontSize: "clamp(2.8rem,9vw,5.5rem)", lineHeight: 1, opacity: colonVisible ? 1 : 0 }}>:</span>
+      <span className="font-bold tabular-nums" style={{ fontSize: "clamp(2.8rem,9vw,5.5rem)", lineHeight: 1 }}>{secs}</span>
     </div>
   );
 }

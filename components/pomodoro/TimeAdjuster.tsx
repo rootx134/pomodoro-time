@@ -13,12 +13,12 @@ const ADJUSTMENTS = [
 
 export function TimeAdjuster({ onAdjust }: TimeAdjusterProps) {
   return (
-    <div className="flex gap-2">
+    <div className="flex gap-1.5 sm:gap-2">
       {ADJUSTMENTS.map(({ label, delta }) => (
         <button
           key={label}
           onClick={() => onAdjust(delta)}
-          className="px-3 py-1 rounded-full text-xs text-white/80 bg-white/10 hover:bg-white/20 transition-all border border-white/10 hover:border-white/30"
+          className="glass-btn px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[0.7rem] sm:text-xs font-medium text-white/85 hover:text-white whitespace-nowrap"
         >
           {label}
         </button>

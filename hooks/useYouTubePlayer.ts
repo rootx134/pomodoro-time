@@ -35,7 +35,6 @@ export interface YouTubePlayerControls {
   unmute: () => void;
   loadVideo: (id: string) => void;
   seekTo: (s: number) => void;
-  getPlayerElement: () => HTMLElement | null;
 }
 
 interface UseYouTubePlayerOptions {
@@ -44,25 +43,49 @@ interface UseYouTubePlayerOptions {
   onReady?: () => void;
 }
 
+/**
+ * Creates an imperative "host" div that holds the YouTube iframe.
+ * The host is a plain DOM node (not React-rendered) so it can be freely
+ * moved between the page background, a floating box, and a PiP window
+ * via appendChild without React fighting over its placement.
+ */
 export function useYouTubePlayer(
-  containerRef: React.RefObject<HTMLDivElement | null>,
   videoId: string | null,
+  mainSlotRef: React.MutableRefObject<HTMLElement | null>,
   opts: UseYouTubePlayerOptions = {}
 ) {
   const playerRef = useRef<YT.Player | null>(null);
   const [ready, setReady] = useState(false);
   const [muted, setMuted] = useState(true);
   const [volume, setVolumeState] = useState(80);
+  const [videoProgress, setVideoProgress] = useState({ current: 0, duration: 0 });
   const currentVideoIdRef = useRef(videoId);
+  const initializedRef = useRef(false);
   const optsRef = useRef(opts);
   optsRef.current = opts;
 
-  useEffect(() => {
-    if (!containerRef.current || !videoId) return;
+  // stable host node, created once on the client
+  const [host] = useState<HTMLDivElement | null>(() => {
+    if (typeof document === "undefined") return null;
+    const el = document.createElement("div");
+    el.style.cssText = "position:absolute;inset:0;width:100%;height:100%;";
+    return el;
+  });
+  const hostRef = useRef<HTMLElement | null>(host);
+  hostRef.current = host;
 
-    const init = () => {
-      if (!containerRef.current) return;
-      playerRef.current = new window.YT.Player(containerRef.current, {
+  useEffect(() => {
+    if (initializedRef.current || !host || !videoId || !mainSlotRef.current) return;
+    initializedRef.current = true;
+    currentVideoIdRef.current = videoId;
+
+    // park host in the background slot first so YT can mount into the document
+    if (!host.parentElement) mainSlotRef.current.appendChild(host);
+    const inner = document.createElement("div");
+    host.appendChild(inner);
+
+    loadYouTubeAPI(() => {
+      playerRef.current = new window.YT.Player(inner, {
         videoId,
         width: "100%",
         height: "100%",
@@ -84,31 +107,31 @@ export function useYouTubePlayer(
             optsRef.current.onReady?.();
           },
           onStateChange: (e: YT.OnStateChangeEvent) => {
-            if (e.data === window.YT.PlayerState.ENDED) {
-              optsRef.current.onEnded?.();
-            }
+            if (e.data === window.YT.PlayerState.ENDED) optsRef.current.onEnded?.();
           },
-          onError: () => {
-            optsRef.current.onError?.();
-          },
+          onError: () => optsRef.current.onError?.(),
         },
       });
-    };
+    });
+  }, [videoId, host, mainSlotRef]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    loadYouTubeAPI(init);
-    return () => {
-      playerRef.current?.destroy();
-      playerRef.current = null;
-      setReady(false);
-    };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // load new video when videoId changes
+  // load new video when id changes
   useEffect(() => {
     if (!ready || !videoId || videoId === currentVideoIdRef.current) return;
     currentVideoIdRef.current = videoId;
     playerRef.current?.loadVideoById(videoId);
   }, [videoId, ready]);
+
+  // poll playback position for the seek bar
+  useEffect(() => {
+    if (!ready) return;
+    const id = setInterval(() => {
+      const p = playerRef.current;
+      if (!p?.getDuration) return;
+      setVideoProgress({ current: p.getCurrentTime() || 0, duration: p.getDuration() || 0 });
+    }, 500);
+    return () => clearInterval(id);
+  }, [ready]);
 
   const controls: YouTubePlayerControls = {
     play: useCallback(() => playerRef.current?.playVideo(), []),
@@ -125,10 +148,7 @@ export function useYouTubePlayer(
       playerRef.current?.loadVideoById(id);
     }, []),
     seekTo: useCallback((s: number) => playerRef.current?.seekTo(s, true), []),
-    getPlayerElement: useCallback(() => {
-      return playerRef.current?.getIframe() ?? null;
-    }, []),
   };
 
-  return { ready, muted, volume, controls };
+  return { ready, muted, volume, videoProgress, controls, hostRef };
 }

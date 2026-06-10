@@ -13,7 +13,7 @@ export function SessionDots({ count, interval }: SessionDotsProps) {
       {Array.from({ length: total }).map((_, i) => (
         <span
           key={i}
-          className={`w-2 h-2 rounded-full transition-all ${i < filled ? "bg-[#c8e06b]" : "bg-white/20"}`}
+          className={`w-2 h-2 rounded-full transition-all ${i < filled ? "bg-white shadow-[0_0_8px_rgba(255,255,255,0.6)]" : "bg-white/20"}`}
         />
       ))}
     </div>

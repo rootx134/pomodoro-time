@@ -55,6 +55,23 @@ export function useYouTubeQueue() {
     }
   }, [videos, setVideos]);
 
+  const reorder = useCallback((from: number, to: number) => {
+    if (from === to) return;
+    setVideos((prev) => {
+      if (from < 0 || from >= prev.length || to < 0 || to >= prev.length) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      return next;
+    });
+    setCurrentIndex((ci) => {
+      if (ci === from) return to;
+      if (from < ci && to >= ci) return ci - 1;
+      if (from > ci && to <= ci) return ci + 1;
+      return ci;
+    });
+  }, [setVideos, setCurrentIndex]);
+
   const removeVideo = useCallback((id: string) => {
     setVideos((prev) => {
       const next = prev.filter((v) => v.id !== id);
@@ -99,6 +116,7 @@ export function useYouTubeQueue() {
     shuffleMode,
     addVideos,
     removeVideo,
+    reorder,
     playNext,
     playAt,
     toggleShuffle,
